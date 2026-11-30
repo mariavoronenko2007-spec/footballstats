@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% block title %}{{name}} · История · FootballStats{% endblock %}{% block content %}
+<section class="page-title"><a class="back" href="/historical/search?q={{name|urlencode}}">← К поиску</a><span class="eyebrow">АРХИВ НАЦИОНАЛЬНЫХ ЧЕМПИОНАТОВ</span><h1>{{name}}</h1>{% if clubs %}<p>Клубы за выбранный год: {{clubs|join(', ')}}</p>{% endif %}</section>
+<section class="section">
+ <div class="section-head"><h2>Статистика за {{season}} год (начало сезона)</h2>
+ <form method="get" action="/historical/player/{{player_id}}"><label>Сезон <select class="season-input" name="season" style="max-width:130px">{% for y in years %}<option value="{{y}}" {% if y==season %}selected{% endif %}>{{y}}</option>{% endfor %}</select></label>
+ <label>Турнир <select class="season-input" name="tournament" style="max-width:220px"><option value="all" {% if tournament=='all' %}selected{% endif %}>Все доступные лиги</option>{% for e in records %}<option value="{{e.key}}" {% if tournament==e.key %}selected{% endif %}>{{e.name}}</option>{% endfor %}</select></label>
+ <button class="btn small-btn">Показать</button></form></div>
+ <p class="notice">Этот архив содержит <strong>только национальные чемпионаты</strong>. Кубки, еврокубки и сборные не включены; завершённость последних сезонов не гарантирована.</p>
+ <div class="stats">{% for key,label in [('matches','Матчи'),('goals','Голы'),('assists','Ассисты'),('minutes','Минуты'),('shots','Удары')] %}<div><span>{{label}}</span><strong>{{stats[key] if stats[key] is not none else '—'}}</strong></div>{% endfor %}</div>
+ <h3>Разбивка по чемпионатам</h3>
+ {% if records %}<div class="table-scroll"><table class="competition-table"><thead><tr><th>Чемпионат</th><th>Матчи</th><th>Голы</th><th>Ассисты</th><th>Минуты</th><th>Удары</th></tr></thead>
+ <tbody>{% for e in records %}<tr><td>{{e.name}}</td>{% for k in ['matches','goals','assists','minutes','shots'] %}<td>{{e.stats[k] if e.stats[k] is not none else '—'}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+ {% endif %}
+ </section>{% endblock %}

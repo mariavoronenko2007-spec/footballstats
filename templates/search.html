@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}Поиск · FootballStats{% endblock %}{% block content %}
+{% from '_photo_shared.html' import photo_avatar %}
+
+<section class="page-title"><a class="back" href="/">← Главная</a><h1>Поиск футболистов</h1><p>Введите имя или фамилию, чтобы найти игрока.</p><form class="searchbox small" action="/search"><input name="q" value="{{q}}" placeholder="Имя или фамилия" required><button class="btn">Найти →</button></form>{% if q and archive_players and not external %}<p><a href="/search?q={{q|urlencode}}&external=1">Посмотреть также в других источниках</a></p>{% endif %}</section>
+<section class="section"><h2>{% if q %}Результаты поиска: «{{q}}»{% else %}Начните поиск{% endif %}</h2>{% if error %}<p class="notice">{{error}}</p>{% endif %}{% if q and not players and not historical_results and not archive_players %}<div class="empty">Ничего не найдено. Попробуйте другое имя.</div>{% endif %}<div class="cards">{% for p in players %}<a class="player-card" href="/player/{{p.id}}?season={{season}}">{{photo_avatar(p.name,p.photo)}}<div><h3>{{p.name}}</h3><p>{{p.club}} · {{p.nationality}}</p></div><span class="arrow">Подробнее ↗</span></a>{% endfor %}</div></section>
+{% if archive_players %}<section class="section"><h2>Футболисты · профессиональная карьера</h2>
+<div class="cards">{% for p in archive_players %}<a class="player-card" href="/footballer/{{p.player_id}}">{{photo_avatar(p.name,p.photo)}}<div><h3>{{p.name}}</h3><p>{{p.club or 'Клуб не указан'}} · {{p.country or ''}}</p></div><span class="arrow">Статистика ↗</span></a>{% endfor %}</div>
+</section>{% elif archive_state.status != 'ready' %}<section class="section"><p class="notice">Историческая база: {{archive_state.step}}. {% if archive_state.status=='error' %}Не удалось получить архив: {{archive_state.error}}{% else %}Проверьте наличие исторической базы в папке data; другие источники доступны ниже.{% endif %}</p></section>{% endif %}
+{% if historical_results %}<section class="section"><h2>Исторический архив национальных чемпионатов</h2>
+<div class="cards">{% for p in historical_results %}<a class="player-card" href="/historical/player/{{p.id}}"><div><h3>{{p.name}}</h3><p>Все доступные исторические сезоны</p></div><span class="arrow">Статистика →</span></a>{% endfor %}</div></section>{% endif %}
+{% endblock %}

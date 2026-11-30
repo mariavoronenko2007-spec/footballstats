@@ -1,0 +1,7 @@
+{# Common avatar for search cards and both player profile sources. #}
+{% macro photo_avatar(name, photo, big=False) -%}
+<div class="avatar{% if big %} big{% endif %} photo-avatar">
+  <span aria-hidden="true">{{ (name or '?')[0] }}</span>
+  {% if photo %}<img src="{{photo}}" alt="Фото {{name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}
+</div>
+{%- endmacro %}

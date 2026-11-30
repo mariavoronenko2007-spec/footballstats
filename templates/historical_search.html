@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Исторические футболисты · FootballStats{% endblock %}{% block content %}
+<section class="page-title"><a class="back" href="/">← Главная</a><span class="eyebrow">ИСТОРИЧЕСКИЙ АРХИВ UNDERSTAT</span><h1>Поиск по тысячам футболистов</h1><p>Найдите футболиста и посмотрите его статистику по сезонам.</p>
+<form class="searchbox" method="get"><input name="q" value="{{q}}" placeholder="Например: Messi, Mbappe, Haaland" required minlength="2"><button class="btn">Найти</button></form></section>
+<section class="section">{% if error %}<p class="notice">Источник сейчас недоступен: {{error}}</p>{% endif %}
+{% if q|length >= 2 %}<p class="muted">Найдено: {{total}}. {% if total>80 %}Показаны первые 80 — уточни запрос.{% endif %}</p>
+{% if players %}<div class="cards">{% for p in players %}<a class="player-card" href="/historical/player/{{p.id}}"><div><h3>{{p.name}}</h3><p>Статистика национальных чемпионатов</p></div><span class="arrow">Смотреть →</span></a>{% endfor %}</div>
+{% else %}<div class="empty">Совпадений нет. Попробуй другое написание имени.</div>{% endif %}{% endif %}
+</section>{% endblock %}

@@ -1,0 +1,19 @@
+{% macro profile_tabs(url, tab, season, accessible_label='') -%}
+<nav class="tabs"{% if accessible_label %} aria-label="{{accessible_label}}"{% endif %}>
+{% for key,label in [('overview','Обзор'),('career','Карьера'),('stats','Статистика'),('achievements','Достижения')] %}
+  <a class="{% if tab==key %}active{% endif %}" href="{{url}}?tab={{key}}&season={{season}}">{{label}}</a>
+{% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro player_info(age, nationality, position, number, club) -%}
+<section class="section"><h2>Информация об игроке</h2>
+  <div class="info-grid">
+    <div><span>Возраст</span><strong>{{age}}</strong></div>
+    <div><span>Гражданство</span><strong>{{nationality}}</strong></div>
+    <div><span>Позиция</span><strong>{{position}}</strong></div>
+    <div><span>Игровой номер</span><strong>{{number}}</strong></div>
+    <div><span>Клуб</span><strong>{{club}}</strong></div>
+  </div>
+</section>
+{%- endmacro %}

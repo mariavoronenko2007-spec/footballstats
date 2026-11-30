@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}{{player.name}} · FootballStats{% endblock %}
+{% block content %}
+{% from '_photo_shared.html' import photo_avatar %}
+
+<section class="page-title">
+  <a href="/search?q={{player.name|urlencode}}" class="back">← К поиску</a>
+  <div class="profile-head">
+    {{photo_avatar(player.name,player.photo,True)}}
+    <div><span class="eyebrow">ПРОФИЛЬ ФУТБОЛИСТА</span>
+      <h1>{{player.name}}</h1>
+      <p>{{player.club or 'Клуб не указан'}} · {{player.country or 'Страна не указана'}} · {{player.position or ''}}</p>
+    </div>
+  </div>
+</section>
+{% from '_profile_shared.html' import profile_tabs, player_info %}
+{{profile_tabs('/footballer/' ~ player.player_id, tab, season, 'Разделы профиля')}}
+<p><a class="btn outline" href="/compare/history?first={{player.player_id}}&season={{season}}">Сравнить с другим
+    футболистом ↗</a></p>
+{% if tab == 'overview' %}
+{{player_info(age if age is not none else '—', player.country or '—', player.position or '—', player.number if player.number is defined and player.number is not none else '—', player.club or '—')}}
+{% elif tab == 'achievements' %}
+<section class="section">
+  <h2>Достижения</h2>
+  <h3>Командные трофеи</h3>
+  {% if trophies %}
+  <div class="stack">{% for trophy in trophies %}
+    <div class="row"><strong>🏆 {{ trophy.name }}</strong> · {{ trophy.year }}{% if trophy.team %} · {{ trophy.team }}{% endif %}</div>
+  {% endfor %}</div>
+  {% endif %}
+  <h3>Личные награды</h3>
+  {% if personal_awards %}
+  <div class="stack">{% for award in personal_awards %}
+    <div class="row"><strong>🏅 {{ award.name }}</strong> · {{ award.year or 'год не указан' }}</div>
+  {% endfor %}</div>
+  {% endif %}
+</section>
+{% elif tab == 'career' %}
+<section class="section">
+  <h2>Клубная карьера</h2>
+  {% if career %}<div class="stack">{% for c in career %}<div class="row"><strong>{{c.club}}</strong> ·
+      {{c.first_season}}–{{c.last_season}} · {{c.matches}} матчей · {{c.goals if c.goals is not none else '—'}} голов
+    </div>{% endfor %}</div>
+  {% endif %}
+</section>
+{% else %}
+<section class="section">
+  <div class="section-head">
+    <h2>Статистика по турнирам</h2>
+    <form action="/footballer/{{player.player_id}}" method="get"><input type="hidden" name="tab" value="stats">
+      <label>Сезон <select name="season" class="season-input">{% for y in years %}<option value="{{y}}" {% if season==y
+            %}selected{% endif %}>{{y}} / {{y+1}}</option>{% endfor %}</select></label>
+      <label>Турнир <select name="tournament" class="season-input">
+          <option value="all" {% if tournament=='all' %}selected{% endif %}>Все турниры</option>
+          {% for c in competitions %}<option value="{{c.code}}" {% if tournament==c.code %}selected{% endif %}>
+            {{c.name}}{% if c.national %} · сборная{% endif %}</option>{% endfor %}
+        </select></label><button class="btn small-btn">Показать</button>
+    </form>
+  </div>
+  <div class="stats">
+    {% for key,label in
+    [('matches','Матчи'),('goals','Голы'),('assists','Ассисты'),('minutes','Минуты'),('yellow','Жёлтые
+    карточки'),('red','Красные карточки')] %}
+    <div><span>{{label}}</span><strong>{{stats[key] if stats[key] is not none else '—'}}</strong></div>
+    {% endfor %}
+  </div>
+  <h3>Разбивка по турнирам</h3>
+  {% if competitions %}<div style="overflow-x:auto">
+    <table class="competition-table">
+      <thead>
+        <tr>
+          <th>Турнир</th>
+          <th>Клуб / сборная</th>
+          <th>Матчи</th>
+          <th>Голы</th>
+          <th>Ассисты</th>
+          <th>Минуты</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in competitions %}<tr {% if tournament==c.code %}class="selected-competition" {% endif %}>
+          <td><a
+              href="/footballer/{{player.player_id}}?tab=stats&season={{season}}&tournament={{c.code|urlencode}}">{{c.name}}</a>{%
+            if c.national %} <small>(сборная)</small>{% endif %}</td>
+          <td>{{c.clubs or '—'}}</td>
+          <td>{{c.matches if c.matches is not none else '—'}}</td>
+          <td>{{c.goals if c.goals is not none else '—'}}</td>
+          <td>{{c.assists if c.assists is not none else '—'}}</td>
+          <td>{{c.minutes if c.minutes is not none else '—'}}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

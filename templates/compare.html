@@ -1,0 +1,56 @@
+{% extends 'base.html' %}{% block title %}{% if comparison_source == 'history' %}Сравнение футболистов · FootballStats{% else %}Сравнение · FootballStats{% endif %}{% endblock %}{% block content %}{% if comparison_source == 'history' %}
+
+{% include '_compare_styles.html' %}
+
+<section class="page-title"><a class="back" href="/">← Главная</a><h1>Сравнение футболистов</h1><p>Сравните показатели двух футболистов за выбранный сезон и турнир.</p></section>
+{% if archive_state.status != 'ready' %}<p class="notice">Историческая база пока недоступна: {{archive_state.step}}. {{archive_state.error or '' }}</p>{% endif %}
+<section class="section">
+<form class="compare-form" action="/compare/history">
+ <div><label>Первый футболист</label>{% if first %}<div class="compare-selected"><div class="avatar photo-avatar"><span aria-hidden="true">{{first.name[0]}}</span>{% if first.photo and first.photo.startswith('https://') %}<img src="{{first.photo}}" alt="Фото {{first.name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}</div><strong>{{first.name}}</strong></div>{% else %}<p><strong>Не выбран</strong></p>{% endif %}{% if first_id is not none %}<input type="hidden" name="first" value="{{first_id}}">{% endif %}<a class="btn outline" href="/compare/history/find?side=first&season={{season}}&tournament={{tournament|urlencode}}{% if second_id is not none %}&second={{second_id}}{% endif %}">{{'Изменить' if first else 'Найти'}} игрока</a></div>
+ <div><label>Второй футболист</label>{% if second %}<div class="compare-selected"><div class="avatar photo-avatar"><span aria-hidden="true">{{second.name[0]}}</span>{% if second.photo and second.photo.startswith('https://') %}<img src="{{second.photo}}" alt="Фото {{second.name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}</div><strong>{{second.name}}</strong></div>{% else %}<p><strong>Не выбран</strong></p>{% endif %}{% if second_id is not none %}<input type="hidden" name="second" value="{{second_id}}">{% endif %}<a class="btn outline" href="/compare/history/find?side=second&season={{season}}&tournament={{tournament|urlencode}}{% if first_id is not none %}&first={{first_id}}{% endif %}">{{'Изменить' if second else 'Найти'}} игрока</a></div>
+ <div><label>Сезон <input name="season" type="number" min="1950" max="2030" value="{{season}}"></label><label>Турнир <select name="tournament" class="season-input"><option value="all" {% if tournament=='all' %}selected{% endif %}>Все доступные турниры</option>{% for code,name in competitions %}<option value="{{code}}" {% if tournament==code %}selected{% endif %}>{{name}}</option>{% endfor %}</select></label></div>
+ <button class="btn">Сравнить</button>
+</form>
+</section>
+{% if first and second %}
+<section class="section comparison-results">
+ <h2>{{first.name}} и {{second.name}} · {{season}}/{{season+1}}</h2>
+ <div class="compare-names">
+  <div><div class="avatar big photo-avatar"><span aria-hidden="true">{{first.name[0]}}</span>{% if first.photo and first.photo.startswith('https://') %}<img src="{{first.photo}}" alt="Фото {{first.name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}</div><h3>{{first.name}}</h3><p>{{first.club or 'Клуб не указан'}}</p></div>
+  <span class="versus">VS</span>
+  <div><div class="avatar big photo-avatar"><span aria-hidden="true">{{second.name[0]}}</span>{% if second.photo and second.photo.startswith('https://') %}<img src="{{second.photo}}" alt="Фото {{second.name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}</div><h3>{{second.name}}</h3><p>{{second.club or 'Клуб не указан'}}</p></div>
+ </div>
+ <div class="table-scroll">
+ <table class="competition-table comparison-table">
+ <thead><tr><th>Показатель</th><th>{{first.name}}</th><th>{{second.name}}</th></tr></thead>
+ <tbody>{% for row in comparison_rows %}
+ <tr><td>{{row.label}}</td>
+  <td class="{% if row.winner=='first' %}stat-better{% endif %}">{{row.first if row.first is not none else '—'}}</td>
+  <td class="{% if row.winner=='second' %}stat-better{% endif %}">{{row.second if row.second is not none else '—'}}</td>
+ </tr>{% endfor %}</tbody>
+ </table></div>
+ <button class="btn outline share" type="button">Скопировать ссылку на сравнение ↗</button>
+ <span class="copy-result" role="status" aria-live="polite"></span>
+</section>
+{% endif %}
+{% else %}
+
+{% include '_compare_styles.html' %}
+
+<section class="page-title"><a class="back" href="/">← Главная</a><span class="eyebrow">АНАЛИТИКА ИГРОКОВ</span><h1>Сравнение футболистов</h1><p>Выберите двух игроков и сравните их статистику за сезон.</p></section>
+<form class="compare-form" action="/compare">
+<div><label>Первый футболист</label>
+  {% if first %}<div class="compare-selected"><div class="avatar photo-avatar"><span aria-hidden="true">{{first.name[0]}}</span>{% if first.photo %}<img src="{{first.photo}}" alt="Фото {{first.name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}</div><strong>{{first.name}}</strong></div>{% else %}<p><strong>Не выбран</strong></p>{% endif %}
+  {% if first_id is not none %}<input type="hidden" name="first" value="{{first_id}}">{% endif %}
+  <a class="btn outline" href="/compare/find?side=first&season={{season}}{% if second_id is not none %}&second={{second_id}}{% endif %}">{{'Изменить' if first else 'Найти'}} игрока</a>
+</div>
+<div><label>Второй футболист</label>
+  {% if second %}<div class="compare-selected"><div class="avatar photo-avatar"><span aria-hidden="true">{{second.name[0]}}</span>{% if second.photo %}<img src="{{second.photo}}" alt="Фото {{second.name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}</div><strong>{{second.name}}</strong></div>{% else %}<p><strong>Не выбран</strong></p>{% endif %}
+  {% if second_id is not none %}<input type="hidden" name="second" value="{{second_id}}">{% endif %}
+  <a class="btn outline" href="/compare/find?side=second&season={{season}}{% if first_id is not none %}&first={{first_id}}{% endif %}">{{'Изменить' if second else 'Найти'}} игрока</a>
+</div>
+<div><label>Начальный год сезона</label><input name="season" type="number" min="2010" max="2030" value="{{season}}"></div>
+<button class="btn">Сравнить</button>
+</form>
+{% if first and second %}<section class="section"><div class="compare-names"><div><div class="avatar big photo-avatar"><span aria-hidden="true">{{first.name[0]}}</span>{% if first.photo and first.photo.startswith('https://') %}<img src="{{first.photo}}" alt="Фото {{first.name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}</div><h2>{{first.name}}</h2><p>{{first.club}}</p></div><span class="versus">VS</span><div><div class="avatar big photo-avatar"><span aria-hidden="true">{{second.name[0]}}</span>{% if second.photo and second.photo.startswith('https://') %}<img src="{{second.photo}}" alt="Фото {{second.name}}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">{% endif %}</div><h2>{{second.name}}</h2><p>{{second.club}}</p></div></div><div class="compare-table">{% for row in comparison_rows %}<div class="compare-row"><strong class="{% if row.winner=='first' %}stat-better{% endif %}">{{row.first if row.first is not none else '—'}}</strong><span>{{row.label}}</span><strong class="{% if row.winner=='second' %}stat-better{% endif %}">{{row.second if row.second is not none else '—'}}</strong></div>{% endfor %}</div><button class="btn outline share" type="button">Скопировать ссылку на сравнение ↗</button><span class="copy-result" aria-live="polite"></span></section>{% endif %}
+{% endif %}{% endblock %}

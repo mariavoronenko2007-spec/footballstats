@@ -1,0 +1,61 @@
+{% extends 'base.html' %}{% block title %}{{player.name}} · FootballStats{% endblock %}{% block content %}
+{% from '_photo_shared.html' import photo_avatar %}
+
+<section class="page-title"><a class="back" href="/search?q={{(player.lastname or player.name)|urlencode}}">← К результатам поиска</a><div class="profile-head">{{photo_avatar(player.name,player.photo,True)}}<div><span class="eyebrow">ПРОФИЛЬ ФУТБОЛИСТА</span><h1>{{player.name}}</h1><p>{{player.club}} · {{player.nationality}}</p></div></div><a class="btn outline" href="/compare?first={{player.id}}&season={{season}}">Сравнить игрока ↗</a></section>
+{% from '_profile_shared.html' import profile_tabs, player_info %}
+{{profile_tabs('/player/' ~ player.id, tab, season)}}
+{% if tab=='overview' %}
+{{player_info(player.age if player.age is not none else '—', player.nationality, player.position, player.number if player.number is not none else '—', player.club)}}
+{% endif %}
+{% if tab=='career' %}<section class="section"><h2>Клубная карьера</h2>{% if player.career %}<div class="stack">{% for club in player.career %}<div class="row">{{club}}</div>{% endfor %}</div>{% endif %}</section>{% endif %}
+{% if tab=='stats' %}
+<section class="section">
+  <div class="section-head">
+    <h2>Статистика: {{season}} год / сезон {{season}}–{{season+1}}</h2>
+    <form action="/player/{{player.id}}">
+      <input type="hidden" name="tab" value="stats">
+      <label>Сезон <input class="season-input" type="number" name="season" min="2010" max="2030" value="{{season}}"></label>
+      <label>Турнир
+        <select name="tournament" class="season-input">
+          <option value="all" {% if tournament=='all' %}selected{% endif %}>Все доступные турниры</option>
+          {% for value,label in leagues %}<option value="{{value}}" {% if tournament==value %}selected{% endif %}>{{label}}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="btn small-btn">Показать</button>
+    </form>
+  </div>
+  {% if player.selection_note %}<p class="muted">{{player.selection_note}}</p>{% endif %}
+  <div class="stats">
+    {% for key,label in [('matches','Матчи'),('goals','Голы'),('assists','Ассисты'),('minutes','Минуты'),('shots','Удары'),('passes','Точность передач')] %}
+      <div><span>{{label}}</span><strong>{{player.stats[key] if player.stats[key] is not none else '—'}}</strong></div>
+    {% endfor %}
+  </div>
+  <p class="muted"><strong>Охват:</strong> {{player.coverage_note}}</p>
+  {% if "American Soccer Analysis" in player.sources %}<p class="muted">MLS: данные <a href="https://www.americansocceranalysis.com/" target="_blank" rel="noopener noreferrer">American Soccer Analysis</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Это только чемпионат MLS, а не все турниры клуба.</p>{% endif %}
+  {% if player.api_error %}<p class="muted">API-Football недоступен: {{player.api_error}}</p>{% endif %}
+  <h3 style="margin-top:28px">Разбивка по турнирам</h3>
+  {% if competition_rows %}
+  <div style="overflow-x:auto"><table class="competition-table">
+    <thead><tr><th>Турнир</th><th>Источник</th><th>Матчи</th><th>Голы</th><th>Ассисты</th><th>Минуты</th><th>Удары</th></tr></thead>
+    <tbody>
+    {% for entry in competition_rows %}
+      <tr {% if tournament==entry.key %}class="selected-competition"{% endif %}>
+        <td><a href="/player/{{player.id}}?tab=stats&season={{season}}&tournament={{entry.key|urlencode}}">{{entry.name}}</a></td>
+        <td>{{entry.provider}}</td>
+        {% for field in ['matches','goals','assists','minutes','shots'] %}
+          <td>{{entry.stats[field] if entry.stats[field] is not none else '—'}}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    {% if tournament=='all' %}<tr class="total-row"><td><strong>Итого по доступным турнирам*</strong></td><td>—</td>
+      {% for field in ['matches','goals','assists','minutes','shots'] %}<td><strong>{{player.stats[field] if player.stats[field] is not none else '—'}}</strong></td>{% endfor %}
+    </tr>{% endif %}
+    </tbody>
+  </table></div>
+  <p class="muted">* Это не обязательно полная статистика футболиста за сезон. Если источник не вернул турнир, он отсутствует в сумме.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% if tab=='achievements' %}<section class="section"><h2>Достижения</h2>{% if player.team_trophies %}<div class="stack">{% for a in player.team_trophies %}<div class="row"><strong>🏆 {{a.name}}</strong> · {{a.year or 'Год не указан'}}{% if a.team %} · {{a.team}}{% endif %}</div>{% endfor %}</div>{% endif %}</section>{% endif %}
+{% set visible_extra_note = (player.extra_note or '').replace('Не нашлось статистики за выбранный сезон.', '').strip() %}{% if visible_extra_note %}<p class="muted">{{visible_extra_note}}</p>{% endif %}
+{% endblock %}
