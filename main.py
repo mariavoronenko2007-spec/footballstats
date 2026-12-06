@@ -14,6 +14,8 @@ from functools import lru_cache
 import unicodedata
 import re
 import logging
+import hashlib
+import json
 from difflib import SequenceMatcher
 from urllib.parse import urlencode
 
@@ -1440,6 +1442,35 @@ async def _start_historical_archive():
 
 
 
+def _national_signature(data):
+    """Stable fingerprint for an ESPN snapshot; never includes API credentials."""
+    if not data:
+        return ""
+    # The snapshot's `fresh` flag changes with time, not with actual data.
+    stable = {k: v for k, v in data.items() if k != "fresh"}
+    return hashlib.sha256(json.dumps(stable, sort_keys=True, default=str).encode()).hexdigest()[:20]
+
+
+@app.get("/api/player-refresh/{player_id}")
+def player_refresh_state(player_id: int, season: int, watch_number: bool = False):
+    """Cheap read-only check for data that finished downloading after render."""
+    player = active_history().profile(player_id)
+    if not player:
+        raise HTTPException(404, "Футболист не найден")
+    latest = pitch.snapshot(player_id, season)
+    national_data = national.snapshot(player_id, season)
+    number = ""
+    if watch_number:
+        params = {"name": pitch.norm(player.get("name", "")), "club": pitch.norm(player.get("club", ""))}
+        cached = request_cache.read("footballstats-shirt", f"/players/{player_id}", params)
+        number = str((cached or {}).get("number") or "") if isinstance(cached, dict) else ""
+    return {
+        "pitch": (latest or {}).get("checked_utc", ""),
+        "national": _national_signature(national_data),
+        "number": number,
+    }
+
+
 @app.get("/footballer/{player_id}", response_class=HTMLResponse)
 async def footballer_profile(
     request: Request,
@@ -1476,6 +1507,8 @@ async def footballer_profile(
     ]
     live_status = None
     live_data = None
+    national_status = None
+    national_data = None
     if season is not None and season >= this_year and pitch.key_available():
         # A transfer may make an old club obsolete. In that case no live records
         # are shown; matching names without confirming identity is forbidden.
@@ -1518,7 +1551,7 @@ async def footballer_profile(
         and (season >= this_year or national.has_summer_world_cup(season))
     )
     if use_national:
-        national.request_refresh(player_id, season, p["name"], p.get("country", ""))
+        national_status = national.request_refresh(player_id, season, p["name"], p.get("country", ""))
         national_data = national.snapshot(player_id, season)
         if national_data:
             for national_row in national_data.get("rows", []):
@@ -1592,6 +1625,7 @@ async def footballer_profile(
             pass
     # Shirt number is optional current-club metadata. Fetch separately from
     # season statistics, only on Overview. Keep the archive's own value if any.
+    watch_number = False
     if tab == "overview" and not p.get("number"):
         latest_rows = (
             history.season_competitions(player_id, max(archived_years))
@@ -1603,14 +1637,30 @@ async def footballer_profile(
         )
         if shirt is not None:
             p = {**p, "number": shirt}
+        elif pitch.key_available() and p.get("club") and latest_rows:
+            watch_number = True
     totals = history.totals(selected)
     # When we have no records yet, do not present "0 matches, 0 goals" as
     # verified season totals; show unknown (dash) in the existing template.
     if not selected:
         totals = {field: None for field in totals}
+    # Poll only while optional data is being fetched in the background.
+    # The observer never calls an external provider or writes historical records.
+    refresh_watch = None
+    if live_status in {"updating", "queued"} or national_status in {"updating", "queued"} or watch_number:
+        refresh_watch = {
+            "season": season,
+            "pitch": (live_data or {}).get("checked_utc", ""),
+            "national": _national_signature(national_data),
+            "number": str(p.get("number") or ""),
+            "watch_pitch": live_status in {"updating", "queued"},
+            "watch_national": national_status in {"updating", "queued"},
+            "watch_number": watch_number,
+        }
     return view(
         request,
         "footballer.html",
+        refresh_watch=refresh_watch,
         player=p,
         years=years,
         season=season,
