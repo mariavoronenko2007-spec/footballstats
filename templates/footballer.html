@@ -72,6 +72,12 @@
     <div><span>{{label}}</span><strong>{{stats[key] if stats[key] is not none else '—'}}</strong></div>
     {% endfor %}
   </div>
+  {% if is_goalkeeper %}
+  <div class="stats">
+    <div><span>Сейвы</span><strong>{{ goalkeeper_stats.saves if goalkeeper_stats.saves is not none else '—' }}</strong></div>
+    <div><span>Сухие матчи</span><strong>{{ goalkeeper_stats.clean_sheets if goalkeeper_stats.clean_sheets is not none else '—' }}</strong></div>
+  </div>
+  {% endif %}
   <h3>Разбивка по турнирам</h3>
   {% if competitions %}<div style="overflow-x:auto">
     <table class="competition-table">
