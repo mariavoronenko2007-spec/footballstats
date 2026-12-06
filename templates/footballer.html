@@ -2,6 +2,10 @@
 {% extends 'base.html' %}
 {% block title %}{{player.name}} - FootballStats{% endblock %}
 {% block content %}
+<div id="footballstats-loading" class="footballstats-loading" hidden>
+    <span class="footballstats-loading-spinner"></span>
+    <span>Обновляем статистику…</span>
+</div>
 {% if refresh_watch %}
 <script id="footballstats-refresh-watch" type="application/json">{{ refresh_watch|tojson }}</script>
 {% endif %}
