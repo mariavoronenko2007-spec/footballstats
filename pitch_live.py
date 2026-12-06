@@ -33,7 +33,7 @@ FAILED: dict[tuple[int, int], tuple[float, str]] = {}
 CACHE_SECONDS = 6 * 3600
 # Invalidate previously computed empty season snapshots after fixing club matching.
 # Keep both existing SQLite files intact, simply ignore old snapshot payloads.
-SNAPSHOT_VERSION = 2
+SNAPSHOT_VERSION = 3
 
 
 def current_season_start():
@@ -178,6 +178,7 @@ def stats_for_player(response):
         "assists": ["assists"],
         "shots": ["total_shots"],
         "minutes": ["minutes_played", "minutes"],
+        "saves": ["saves"],
     }.items():
         val = next((stats[k] for k in aliases if k in stats), None)
         result[field] = int(val) if val is not None else None
@@ -265,7 +266,8 @@ def _fetch(pid, season, full_name, club, competition_rows):
         covered = len(finished) <= MAX_MATCHES_PER_LEAGUE
         matches = finished[:MAX_MATCHES_PER_LEAGUE]
         mapped_id = None
-        totals = {"matches": 0, "goals": 0, "assists": 0, "shots": 0, "minutes": 0}
+        totals = {"matches": 0, "goals": 0, "assists": 0, "shots": 0, "minutes": 0,
+                  "saves": 0, "clean_sheets": 0}
         known_fields = {k: True for k in totals if k != "matches"}
         fetched = 0
         for match in matches:
@@ -317,18 +319,30 @@ def _fetch(pid, season, full_name, club, competition_rows):
                     # top_stats. Missing minutes is not proof of an appearance.
                     continue
                 totals["matches"] += 1
-                for field in ("goals", "assists", "minutes", "shots"):
+                for field in ("goals", "assists", "minutes", "shots", "saves"):
                     if metrics[field] is None:
                         known_fields[field] = False
                     else:
                         totals[field] += metrics[field]
+                # Conservative full-match clean sheet: a keeper must have played
+                # at least 90 minutes and his team must have conceded no goals.
+                # Substituted keepers / unknown scores are not counted as zero.
+                home_team = _club_key((match.get("home_team") or {}).get("name")) == club_name
+                conceded = match.get("score_away" if home_team else "score_home")
+                if metrics["minutes"] is None or metrics["minutes"] < 90 or conceded is None:
+                    known_fields["clean_sheets"] = False
+                else:
+                    try:
+                        totals["clean_sheets"] += int(int(conceded) == 0)
+                    except (ValueError, TypeError):
+                        known_fields["clean_sheets"] = False
             except (OSError, ValueError, KeyError, RuntimeError) as exc:
                 covered = False
                 errors.append(type(exc).__name__)
         if not fetched or not mapped_id or totals["matches"] == 0:
             continue
         for field, present in known_fields.items():
-            if not present:
+            if not present or not (covered and fetched == len(finished)) and field in ("saves", "clean_sheets"):
                 totals[field] = None
         result_rows.append(
             {
