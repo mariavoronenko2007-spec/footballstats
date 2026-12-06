@@ -1639,6 +1639,18 @@ async def footballer_profile(
             p = {**p, "number": shirt}
         elif pitch.key_available() and p.get("club") and latest_rows:
             watch_number = True
+    # Goalkeeper-only statistics are sourced from verified match-level PitchAPI
+    # rows. Historical and national-team rows without these metrics stay unknown.
+    position = str(p.get("position") or "").casefold().strip()
+    is_goalkeeper = (position in {"gk", "g", "goalkeeper", "keeper", "torwart", "вратарь",
+                                  "portero", "gardien", "goleiro"}
+                     or "goalkeeper" in position or "вратар" in position)
+    goalkeeper_stats = {"saves": None, "clean_sheets": None}
+    if is_goalkeeper and selected:
+        for metric in goalkeeper_stats:
+            if all(row.get("source") == "PitchAPI" and row.get("complete_fetch")
+                   and row.get(metric) is not None for row in selected):
+                goalkeeper_stats[metric] = sum(row[metric] for row in selected)
     totals = history.totals(selected)
     # When we have no records yet, do not present "0 matches, 0 goals" as
     # verified season totals; show unknown (dash) in the existing template.
@@ -1667,6 +1679,8 @@ async def footballer_profile(
         competitions=rows,
         tournament=tournament,
         stats=totals,
+        is_goalkeeper=is_goalkeeper,
+        goalkeeper_stats=goalkeeper_stats,
         career=history.career(player_id) if tab == "career" else [],
         tab=tab,
         trophies=trophies,
