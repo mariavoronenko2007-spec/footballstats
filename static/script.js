@@ -22,12 +22,19 @@ document.querySelectorAll('.share').forEach(button => {
   if (!Number.isInteger(initial.season)) return;
   const playerId = window.location.pathname.match(/^\/footballer\/(\d+)\/?$/)?.[1];
   if (!playerId) return;
+  const loading = document.getElementById('footballstats-loading');
+  if (loading) loading.hidden = false;
   const url = `/api/player-refresh/${playerId}?season=${initial.season}&watch_number=${Boolean(initial.watch_number)}`;
   let attempts = 0;
   let busy = false;
   const timer = window.setInterval(async () => {
     if (document.hidden || busy) return;
-    if (++attempts > 24) { window.clearInterval(timer); return; }
+    if (++attempts > 24) {
+      window.clearInterval(timer);
+      if (loading) loading.hidden = true;
+      return;
+    }
+    if (attempts >= 3 && loading) loading.hidden = true;
     busy = true;
     try {
       const response = await fetch(url, { cache: 'no-store' });
@@ -39,6 +46,7 @@ document.querySelectorAll('.share').forEach(button => {
         (initial.watch_number && state.number && state.number !== initial.number);
       if (changed) {
         window.clearInterval(timer);
+        if (loading) loading.hidden = true;
         window.location.reload();
       }
     } catch { /* A temporary network error must not break the profile. */ }
